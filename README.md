@@ -6,7 +6,7 @@ Explore it here: https://statistical-finance-lab-preview.bidwise-uk.workers.dev/
 
 An open, English-language learning site for applied statistics, econometrics, and causal inference across economics. The current curriculum has **42 learning modules and 238 guided lessons**, from foundational methods to intermediate applications in policy evaluation, labour, education, health, macroeconomics, and more. Finance is one application area, not the site's sole focus. Learners can read lessons without an account and use original interactive charts, exercises, quizzes, worked examples, and linked references.
 
-This repository is private. The screenshot above is stored here for project documentation and should not be copied to public repositories or sites without explicit authorization.
+This repository is public. The screenshot above is stored here for project documentation and should not be copied to other sites without explicit authorization.
 
 ## Live site and route model
 
@@ -46,7 +46,7 @@ The following non-secret identifiers were verified for this project. They identi
 - The media handler reads safe `/images/` and `/videos/` object keys from R2, supports `GET`, `HEAD`, and byte ranges, and applies response headers.
 - Ask AI validates same-site requests and bounds learner input lengths. It loads module context from D1 when available and falls back to the bundled curriculum. A D1-backed shared limit caps the endpoint at 40 answers per UTC day. The model is Cloudflare Workers AI `@cf/zai-org/glm-4.7-flash`; the endpoint does not use a paid fallback. If Workers AI or its free allocation is unavailable, the learning site remains usable and the endpoint returns an error rather than silently switching providers.
 
-`migrations/0001_ai_usage.sql` defines the application usage table. Do not replace production D1 data with a local seed or a database export. `seed/seed.json` is the EmDash schema/initial content seed; it is not a backup of the live D1 database.
+`migrations/0001_ai_usage.sql` defines the application usage table. Do not replace production D1 data with a local seed or a repository snapshot. `seed/seed.json` is the initial 42-module EmDash seed; it is not a backup of live D1. `cms/live-content.json` is a curated snapshot of the 16 published CMS modules, their module revisions, collection fields, and primary navigation captured on 2026-12-03. It omits users, authentication, sessions, comments, audit logs, and application telemetry; it is for content review and version history, not a full database restore.
 
 ### EmDash CMS
 
@@ -55,7 +55,7 @@ This is an EmDash site integrated into a standard Astro application, using `emda
 - `astro.config.mjs` enables server rendering, the Cloudflare adapter, the EmDash D1 adapter on `DB`, and media storage on `MEDIA`.
 - `src/live.config.ts` registers EmDash's live content collection.
 - The admin UI is at `/_emdash/admin`: locally, `http://localhost:4321/_emdash/admin`; live, the same path on the site host behind Access.
-- `seed/seed.json` is generated from the project's curriculum inputs and provides the schema and initial content model. EmDash schema/content is stored in D1; media objects are in R2.
+- `seed/seed.json` is generated from the project's curriculum inputs and provides the schema and initial content model. `cms/live-content.json` is the curated live content snapshot; neither file is a full database backup. EmDash schema/content is stored in D1; media objects are in R2.
 - Public learning pages use CMS content first where available and retain bundled curriculum fallbacks so the learner-facing site can remain useful during CMS maintenance.
 
 Read the included `.agents/skills/building-emdash-site/` guidance before changing EmDash schemas, queries, content rendering, or cache behavior. For plugin work, consult `.agents/skills/creating-plugins/`. The current project does not require an EmDash API token for normal local site development.
@@ -104,7 +104,8 @@ For a new or substantially revised teaching diagram, keep the established visual
 ```text
 .
 ├── .agents/skills/             # EmDash development and CLI guidance
-├── docs/assets/                # README screenshot (private-repository asset)
+├── cms/                        # Curated live CMS snapshot and its scope notes
+├── docs/assets/                # README homepage screenshot
 ├── migrations/                 # App-owned D1 SQL migrations
 ├── public/
 │   ├── diagrams/               # Original SVG teaching diagrams
@@ -141,6 +142,7 @@ For a new or substantially revised teaching diagram, keep the established visual
 | `src/scripts/learning-lab.ts` | Core deterministic browser learning labs |
 | `src/scripts/applied-econometrics-labs.ts` | Applied econometrics visualizations and interactive labs |
 | `src/utils/tutor-answer.mjs` | Ask AI interpretation and answer-formatting rules |
+| `cms/live-content.json` | Curated published CMS content, field schema, navigation, and module revisions; not a full D1 backup |
 | `test/` | Regression and content-consistency checks |
 | `public/` | Site assets, originals, diagrams, videos, and captions |
 | `wrangler.jsonc` | Cloudflare bindings and Worker settings; contains identifiers, not credentials |
@@ -167,7 +169,7 @@ pnpm exec wrangler secret put SECRET_NAME --name statistical-finance-lab-preview
 
 For Wrangler-based local Worker runs, keep local-only values in the supported `.dev.vars` file. `.dev.vars`, `.env*`, Wrangler state, and generated/local databases are ignored by Git. Put only non-secret configuration in `wrangler.jsonc` or Cloudflare's non-secret `vars`. Never put values in `README.md`, source code, seed JSON, issue text, shell command arguments, or commits. Do not copy secrets from Cloudflare's dashboard into repository documentation. Use least-privilege, project-scoped access and rotate a credential if it is ever accidentally committed.
 
-The Cloudflare account ID and resource IDs in this README are operational identifiers, not authorization material. Keep the repository private and do not add passwords, API tokens, session cookies, Access service tokens, private keys, environment files, or a live database export.
+The Cloudflare account ID and resource IDs in this README are operational identifiers, not authorization material. This repository is public, so only already-published, public teaching content may be committed. Never add passwords, API tokens, session cookies, Access service tokens, private keys, environment files, drafts, user records, or an unfiltered live database export. The CMS snapshot is deliberately content-only; see [`cms/README.md`](cms/README.md).
 
 ## Safe publishing workflow
 
@@ -188,6 +190,6 @@ Useful official references: [Cloudflare Workers versions and deployments](https:
 
 ## Included and intentionally excluded
 
-The repository includes the site's source, authored curriculum inputs, generated curriculum/EmDash seed snapshot, original public images/diagrams/videos/captions, tests, dependency lockfile, project instructions, and the requested screenshot. The Git ignore policy excludes dependency folders, build/cache outputs, local databases, Cloudflare transfer packages and compiled bundles, temporary lesson-deepening work logs, and database-export files. These are not needed to develop the site and could expose operational state or duplicate generated content.
+The repository includes the site's source, authored curriculum inputs, generated 42-module EmDash seed, a curated Cloudflare CMS snapshot of 16 published modules with 16 revisions plus collection fields and primary navigation, original public images/diagrams/videos/captions, tests, dependency lockfile, project instructions, and the requested screenshot. The CMS snapshot excludes users, credentials, sessions, comments, audit logs, telemetry, and other operational tables. The Git ignore policy excludes dependency folders, build/cache outputs, local databases, Cloudflare transfer packages and compiled bundles, temporary lesson-deepening work logs, and raw database-export files. Those raw exports could expose operational state and are not needed in the repository.
 
 The `pnpm deploy` command is preserved in `package.json` for authorized future releases, but no deployment was performed as part of this repository handoff.
